@@ -27,6 +27,8 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 PORT="${OPENSHELL_SERVER_PORT:-18080}"
 GATEWAY_NAME="${OPENSHELL_DOCKER_GATEWAY_NAME:-docker-dev}"
 STATE_DIR="${OPENSHELL_DOCKER_GATEWAY_STATE_DIR:-${ROOT}/.cache/gateway-docker}"
+TLS_DIR="${STATE_DIR}/tls"
+JWT_DIR="${TLS_DIR}/jwt"
 SANDBOX_NAMESPACE="${OPENSHELL_SANDBOX_NAMESPACE:-docker-dev}"
 SANDBOX_IMAGE="${OPENSHELL_SANDBOX_IMAGE:-ghcr.io/nvidia/openshell-community/sandboxes/base:latest}"
 SANDBOX_IMAGE_PULL_POLICY="${OPENSHELL_SANDBOX_IMAGE_PULL_POLICY:-IfNotPresent}"
@@ -156,6 +158,9 @@ fi
 chmod +x "${SUPERVISOR_BIN}"
 
 mkdir -p "${STATE_DIR}"
+echo "Ensuring local gateway JWT material..."
+"${GATEWAY_BIN}" generate-certs --output-dir "${TLS_DIR}"
+
 CONFIG_PATH="${STATE_DIR}/gateway.toml"
 cat >"${CONFIG_PATH}" <<EOF
 [openshell]
@@ -164,6 +169,13 @@ version = 1
 [openshell.gateway]
 compute_drivers = ["docker"]
 disable_tls = true
+
+[openshell.gateway.gateway_jwt]
+signing_key_path = "${JWT_DIR}/signing.pem"
+public_key_path = "${JWT_DIR}/public.pem"
+kid_path = "${JWT_DIR}/kid"
+gateway_id = "${GATEWAY_NAME}"
+ttl_secs = 3600
 
 [openshell.drivers.docker]
 default_image = "${SANDBOX_IMAGE}"

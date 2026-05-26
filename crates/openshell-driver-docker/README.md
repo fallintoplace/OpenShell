@@ -19,6 +19,14 @@ Desktop, OrbStack, and macOS-hosted gateways, those names use Docker's
 `host-gateway` alias. On native Linux Docker, the gateway also binds the bridge
 gateway IP so containers can call back to the host process.
 
+`CreateSandbox` accepts a validated sandbox before Docker provisioning finishes.
+The driver keeps an in-memory provisioning snapshot, starts image pull and
+container startup in a background task, and publishes platform events with the
+shared `openshell.progress.*` metadata so the CLI can show the same create
+progress used by the Kubernetes and VM drivers. Docker progress events cover
+sandbox allocation, image pull or cache hit, container creation, container
+start, and failures.
+
 ## Container Contract
 
 The driver-controlled container settings are part of the sandbox security
